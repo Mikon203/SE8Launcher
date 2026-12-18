@@ -2,10 +2,6 @@
 app/build/
 classes/
 build/
-*.apk
-*.dex
-*.jar
-*.class
 
 # Keystrokes
 *.jks
@@ -26,9 +22,7 @@ Thumbs.db
 
 # Gradle
 .gradle/
-build/
 /local.properties
 
 # References
 refs/
-SE8Launcher.apk
