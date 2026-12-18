@@ -4,240 +4,226 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Color;
 import android.os.Bundle;
-import android.util.DisplayMetrics;
-import android.util.Log;
 import android.view.GestureDetector;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.AdapterView;
+import android.view.inputmethod.InputMethodManager;
+import android.content.Context;
+import android.widget.EditText;
 import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.text.Editable;
+import android.text.TextWatcher;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
-/**
- * Samsung Experience 8 Style Launcher
- * Target: Galaxy XCover 3 VE (480x800, Android 6)
- * Rootless, no external libraries
- */
 public class LauncherActivity extends Activity {
-
-    private static final String TAG = "SE8Launcher";
-
     private GridView homeGrid;
-    private AppAdapter adapter;
+    private GridView drawerGrid;
+    private LinearLayout drawerPanel;
+    private LinearLayout dock;
+    private EditText searchBar;
+    private AppAdapter homeAdapter;
+    private AppAdapter drawerAdapter;
+    private final List<AppInfo> allApps = new ArrayList<>();
+    private final List<AppInfo> homeApps = new ArrayList<>();
+    private boolean drawerOpen;
     private GestureDetector gestureDetector;
-    private View dock, appDrawerHandle, settingsPanel, drawerGrid;
-    
-    // Configuration matching S8 defaults
-    private static final int HOME_GRID_ROWS = 5;
-    private static final int HOME_GRID_COLS = 5;
-    private static final int DOCK_COUNT = 5;
-    private static final int DRAWER_GRID_COLS = 4;
-    private static final int DRAWER_GRID_ROWS = 6;
-    
-    // State
-    private boolean appDrawerOpen = false;
-    private List<AppInfo> allApps = new ArrayList<>();
-    private List<AppInfo> homeScreenApps = new ArrayList<>();
-    private List<AppInfo> dockApps = new ArrayList<>();
-    
+    private float downX;
+    private float downY;
+
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        
-        Log.d(TAG, "onCreate called");
-        
-        // Hide system UI (immersive mode)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.KITKAT) {
-            View decor = getWindow().getDecorView();
-            decor.setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        }
-        
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         setContentView(R.layout.activity_launcher);
-        Log.d(TAG, "Layout set, findViewById started");
-        
+
         homeGrid = findViewById(R.id.home_grid);
-        dock = findViewById(R.id.dock);
-        appDrawerHandle = findViewById(R.id.app_drawer_handle);
-        settingsPanel = findViewById(R.id.drawer_panel);
         drawerGrid = findViewById(R.id.drawer_grid);
-        
-        Log.d(TAG, "Views found, setup grid");
-        
-        // Setup grid
-        homeGrid.setNumColumns(HOME_GRID_COLS);
-        homeGrid.setStretchMode(GridView.STRETCH_SPACING_UNIFORM);
-        homeGrid.setGravity(android.view.Gravity.CENTER);
-        
-        adapter = new AppAdapter(this);
-        homeGrid.setAdapter(adapter);
-        Log.d(TAG, "Adapter created and set");
-        
-        // Load apps
-        loadInstalledApps();
-        Log.d(TAG, "Apps loaded: " + allApps.size());
-        
-        // Initialize dock with default Samsung apps
-        initDockApps();
-        
-        // Setup click listeners
-        setupListeners();
-        
-        // Display apps on grid
-        updateHomeGrid();
-        Log.d(TAG, "Home grid updated, apps shown: " + homeScreenApps.size());
+        drawerPanel = findViewById(R.id.drawer_panel);
+        dock = findViewById(R.id.dock);
+        searchBar = findViewById(R.id.search_bar);
+
+        loadApps();
+        setupHome();
+        setupDrawer();
+        setupDock();
+        setupGestures();
+
+        findViewById(R.id.app_drawer_handle).setOnClickListener(v -> openDrawer());
+        findViewById(R.id.drawer_close).setOnClickListener(v -> closeDrawer());
+        findViewById(R.id.sort_button).setOnClickListener(v -> {
+            Collections.sort(allApps, appComparator());
+            filterDrawer(searchBar.getText().toString());
+        });
     }
-    
-    private void loadInstalledApps() {
+
+    private Comparator<AppInfo> appComparator() {
+        return (a, b) -> a.getAppName().compareToIgnoreCase(b.getAppName());
+    }
+
+    private void loadApps() {
         PackageManager pm = getPackageManager();
-        Intent mainIntent = new Intent(Intent.ACTION_MAIN);
-        mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> resolveInfos = pm.queryIntentActivities(mainIntent, 0);
-        
+        Intent query = new Intent(Intent.ACTION_MAIN);
+        query.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> matches = pm.queryIntentActivities(query, 0);
         allApps.clear();
-        Log.d(TAG, "queryIntentActivities returned: " + (resolveInfos != null ? resolveInfos.size() : "null"));
-        
-        if (resolveInfos != null) {
-            for (ResolveInfo ri : resolveInfos) {
-                AppInfo info = new AppInfo(this, ri);
-                allApps.add(info);
+        if (matches != null) {
+            for (ResolveInfo ri : matches) {
+                if (ri.activityInfo == null || ri.activityInfo.packageName.equals(getPackageName())) continue;
+                allApps.add(new AppInfo(this, ri));
             }
         }
-        
-        // Initially show first 16 apps on home screen (4 rows x 4 cols)
-        homeScreenApps.clear();
-        int count = Math.min(16, allApps.size());
-        Log.d(TAG, "Adding to home screen: " + count + " apps");
-        for (int i = 0; i < count; i++) {
-            homeScreenApps.add(allApps.get(i));
-        }
+        Collections.sort(allApps, appComparator());
+        homeApps.clear();
+        int count = Math.min(20, allApps.size());
+        for (int i = 0; i < count; i++) homeApps.add(allApps.get(i));
     }
-    
-    private void initDockApps() {
-        dockApps.clear();
-        // Add common Samsung app package names first
-        String[] dockPackages = {
-            "com.samsung.android.messaging",
-            "com.sec.android.app.camera",
-            "com.samsung.android.music",
-            "com.android.settings",
-            "com.samsung.android.email.provider"
+
+    private void setupHome() {
+        homeGrid.setNumColumns(4);
+        homeAdapter = new AppAdapter(this, false);
+        homeAdapter.setApps(homeApps);
+        homeGrid.setAdapter(homeAdapter);
+        homeGrid.setOnItemClickListener((parent, view, position, id) ->
+                launchApp((AppInfo) parent.getItemAtPosition(position)));
+    }
+
+    private void setupDrawer() {
+        drawerGrid.setNumColumns(4);
+        drawerAdapter = new AppAdapter(this, true);
+        drawerAdapter.setApps(allApps);
+        drawerGrid.setAdapter(drawerAdapter);
+        drawerGrid.setOnItemClickListener((parent, view, position, id) ->
+                launchApp((AppInfo) parent.getItemAtPosition(position)));
+
+        searchBar.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filterDrawer(s.toString());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+    }
+
+    private void filterDrawer(String query) {
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        List<AppInfo> filtered = new ArrayList<>();
+        for (AppInfo app : allApps) {
+            if (app.getAppName().toLowerCase(Locale.ROOT).contains(needle)) filtered.add(app);
+        }
+        drawerAdapter.setApps(filtered);
+        drawerAdapter.notifyDataSetChanged();
+    }
+
+    private void setupDock() {
+        String[] preferred = {
+                "com.sec.android.app.camera",
+                "com.android.contacts",
+                "com.android.mms",
+                "com.android.chrome",
+                "com.android.settings"
         };
-        
-        for (String pkg : dockPackages) {
+        List<AppInfo> selected = new ArrayList<>();
+        for (String pkg : preferred) {
             for (AppInfo app : allApps) {
-                if (app.getPackageName().equals(pkg)) {
-                    dockApps.add(app);
+                if (pkg.equals(app.getPackageName())) {
+                    selected.add(app);
                     break;
                 }
             }
         }
-        
-        // Fill remaining dock slots with frequently used apps
-        if (dockApps.size() < DOCK_COUNT) {
-            for (AppInfo app : allApps) {
-                if (!dockApps.contains(app) && dockApps.size() < DOCK_COUNT) {
-                    dockApps.add(app);
-                }
+        for (AppInfo app : allApps) {
+            if (selected.size() >= 5) break;
+            if (!selected.contains(app)) selected.add(app);
+        }
+
+        for (int i = 0; i < dock.getChildCount(); i++) {
+            View slot = dock.getChildAt(i);
+            if (i < selected.size()) {
+                AppInfo app = selected.get(i);
+                ImageView icon = slot.findViewById(R.id.dock_app_icon);
+                TextView label = slot.findViewById(R.id.dock_app_label);
+                icon.setImageDrawable(app.getIcon());
+                label.setText(app.getAppName());
+                slot.setContentDescription(app.getAppName());
+                slot.setOnClickListener(v -> launchApp(app));
+                slot.setVisibility(View.VISIBLE);
+            } else {
+                slot.setVisibility(View.INVISIBLE);
             }
         }
     }
-    
-    private void setupListeners() {
-        homeGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                AppInfo app = (AppInfo) parent.getItemAtPosition(position);
-                launchApp(app);
+
+    private void setupGestures() {
+        gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent e) {
+                downX = e.getX();
+                downY = e.getY();
+                return true;
             }
-        });
-        
-        homeGrid.setOnTouchListener((v, event) -> {
-            gestureDetector.onTouchEvent(event);
-            return true;
-        });
-        
-        appDrawerHandle.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_UP) {
-                toggleAppDrawer();
+
+            @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
+                float dx = e2.getX() - e1.getX();
+                float dy = e2.getY() - e1.getY();
+                if (Math.abs(dy) > 65 && Math.abs(dy) > Math.abs(dx) * 1.15f) {
+                    if (dy < 0 && !drawerOpen) openDrawer();
+                    else if (dy > 0 && drawerOpen) closeDrawer();
+                    return true;
+                }
+                return false;
             }
-            return true;
         });
     }
-    
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (gestureDetector != null) gestureDetector.onTouchEvent(event);
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void openDrawer() {
+        if (drawerOpen) return;
+        drawerOpen = true;
+        drawerPanel.setVisibility(View.VISIBLE);
+        drawerPanel.setTranslationY(getResources().getDisplayMetrics().heightPixels);
+        drawerPanel.animate().translationY(0).setDuration(240).start();
+    }
+
+    private void closeDrawer() {
+        if (!drawerOpen) return;
+        drawerOpen = false;
+        ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(searchBar.getWindowToken(), 0);
+        drawerPanel.animate().translationY(getResources().getDisplayMetrics().heightPixels)
+                .setDuration(200).withEndAction(() -> {
+                    drawerPanel.setVisibility(View.GONE);
+                    drawerPanel.setTranslationY(0);
+                }).start();
+    }
+
+    @Override public void onBackPressed() {
+        if (drawerOpen) closeDrawer();
+        else super.onBackPressed();
+    }
+
     private void launchApp(AppInfo app) {
-        Intent intent = getPackageManager()
-            .getLaunchIntentForPackage(app.getPackageName());
+        if (app == null) return;
+        Intent intent = getPackageManager().getLaunchIntentForPackage(app.getPackageName());
         if (intent != null) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        }
-    }
-    
-    private void updateHomeGrid() {
-        adapter.setApps(homeScreenApps);
-        adapter.notifyDataSetChanged();
-    }
-    
-    private void toggleAppDrawer() {
-        appDrawerOpen = !appDrawerOpen;
-        if (appDrawerOpen) {
-            openAppDrawer();
-        } else {
-            closeAppDrawer();
-        }
-    }
-    
-    private void openAppDrawer() {
-        settingsPanel.setVisibility(View.VISIBLE);
-        settingsPanel.setTranslationY(getScreenHeight());
-        settingsPanel.animate()
-            .translationY(0)
-            .setDuration(300)
-            .start();
-    }
-    
-    private void closeAppDrawer() {
-        settingsPanel.animate()
-            .translationY(getScreenHeight())
-            .setDuration(300)
-            .withEndAction(() -> settingsPanel.setVisibility(View.GONE))
-            .start();
-    }
-    
-    private int getScreenHeight() {
-        DisplayMetrics metrics = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getMetrics(metrics);
-        return metrics.heightPixels;
-    }
-    
-    // Gesture listener for swipe up/down
-    private class GestureListener extends GestureDetector.SimpleOnGestureListener {
-        private static final int SWIPE_THRESHOLD = 100;
-        
-        @Override
-        public boolean onDown(MotionEvent e) {
-            return true;
-        }
-        
-        @Override
-        public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
-            // Swipe up = open drawer, Swipe down = close drawer
-            if (distanceY < -SWIPE_THRESHOLD) {
-                if (!appDrawerOpen) {
-                    toggleAppDrawer();
-                }
-            } else if (distanceY > SWIPE_THRESHOLD && appDrawerOpen) {
-                toggleAppDrawer();
-            }
-            return true;
+            try {
+                startActivity(intent);
+            } catch (Exception ignored) {}
         }
     }
 }
