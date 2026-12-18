@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Grid configuration matching S8 -->
+    <integer name="home_grid_rows">5</integer>
+    <integer name="home_grid_cols">5</integer>
+    <integer name="drawer_grid_rows">6</integer>
+    <integer name="drawer_grid_cols">4</integer>
+    <integer name="dock_icon_count">5</integer>
+    
+    <!-- Icon sizes for XCover 3's 480x800 screen -->
+    <dimen name="icon_size">48dp</dimen>
+    <dimen name="app_label_text_size">11sp</dimen>
+    <dimen name="dock_icon_size">48dp</dimen>
+    <dimen name="dock_label_text_size">10sp</dimen>
+    <dimen name="status_bar_height">24dp</dimen>
+    <dimen name="navigation_bar_height">48dp</dimen>
+    <dimen name="screen_padding">4dp</dimen>
+    <dimen name="dock_padding">4dp</dimen>
+    <dimen name="folder_cell_size">56dp</dimen>
+    <dimen name="folder_grid_cols">4</dimen>
+</resources>

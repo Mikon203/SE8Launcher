@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung Experience 8 Style Launcher Root Layout -->
+<!-- Target: 480x800 (Galaxy XCover 3 VE) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fullscreen_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_launcher_gradient">
+
+    <!-- Main app grid - 5x5 icons -->
+    <GridView
+        android:id="@+id/home_grid"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginBottom="64dp"
+        android:clipToPadding="false"
+        android:padding="4dp"
+        android:scrollbars="none"
+        android:numColumns="5"
+        android:verticalSpacing="4dp"
+        android:horizontalSpacing="4dp"
+        android:gravity="center" />
+
+    <!-- Bottom dock with 5 app slots -->
+    <LinearLayout
+        android:id="@+id/dock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        android:gravity="center"
+        android:background="@drawable/dock_background">
+
+        <include layout="@layout/dock_app" />
+        <include layout="@layout/dock_app" />
+        <include layout="@layout/dock_app" />
+        <include layout="@layout/dock_app" />
+        <include layout="@layout/dock_app" />
+    </LinearLayout>
+
+    <!-- App drawer handle (swipe up/down gesture area) -->
+    <View
+        android:id="@+id/app_drawer_handle"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/drawer_handle_bg" />
+
+    <!-- App drawer panel -->
+    <LinearLayout
+        android:id="@+id/drawer_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@drawable/drawer_background"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/drawer_header_bg" />
+
+        <!-- Search bar placeholder -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:orientation="horizontal"
+            android:background="#EEEEEE">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_search_24"
+                android:tint="#888888" />
+
+            <EditText
+                android:id="@+id/search_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:drawable/edit_text"
+                android:hint="@string/search_apps_hint"
+                android:inputType="none" />
+        </LinearLayout>
+
+        <!-- Alphabetical sort button -->
+        <TextView
+            android:id="@+id/sort_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/sort_alpha_label"
+            android:padding="12dp"
+            android:textColor="#666666"
+            android:background="?android:attr/selectableItemBackground" />
+
+        <!-- App drawer grid -->
+        <GridView
+            android:id="@+id/drawer_grid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:padding="8dp"
+            android:clipToPadding="false"
+            android:numColumns="4"
+            android:verticalSpacing="4dp"
+            android:horizontalSpacing="4dp"
+            android:gravity="center" />
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginTop="8dp"
+            android:src="@drawable/ic_close_24"
+            android:tint="#888888" />
+    </LinearLayout>
+
+</FrameLayout>

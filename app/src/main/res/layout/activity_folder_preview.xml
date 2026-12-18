@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folder preview (blurred background effect) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/folder_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/folder_preview_bg"
+    android:clickable="true">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical|end"
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:id="@+id/folder_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Folder"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#111111" />
+
+        <!-- Color palette button -->
+        <ImageButton
+            android:id="@+id/color_palette"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_palette"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/folder_color_chg" />
+
+        <ImageButton
+            android:id="@+id/folder_close"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_close_24"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/folder_close_label" />
+    </LinearLayout>
+
+    <!-- Apps in folder -->
+    <GridView
+        android:id="@+id/folder_apps"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="4dp"
+        android:clipToPadding="false"
+        android:gravity="center"
+        android:numColumns="4"
+        android:verticalSpacing="4dp"
+        android:horizontalSpacing="4dp" />
+
+</LinearLayout>

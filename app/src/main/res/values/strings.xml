@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SE8Launcher</string>
+    <string name="app_drawer_label">App Drawer</string>
+    <string name="search_apps_hint">Search apps</string>
+    <string name="sort_alpha_label">Sort alphabetically</string>
+    <string name="folder_color_chg">Change folder color</string>
+    <string name="folder_close_label">Close folder</string>
+    <string name="home_screen_label">Home screen</string>
+    <string name="add_to_folder_label">Add to folder</string>
+    <string name="new_folder_label">New folder</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="auto_label">Auto</string>
+    <string name="apps_label">Apps</string>
+    <string name="widgets_label">Widgets</string>
+    <string name="wallpapers_label">Wallpapers</string>
+    <string name="themes_label">Themes</string>
+    <string name="settings_title">Settings</string>
+</resources>

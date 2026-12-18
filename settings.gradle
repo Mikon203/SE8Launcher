@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode {
+        enforceMode = false
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+include ':app'
+rootProject.name = "SE8Launcher"

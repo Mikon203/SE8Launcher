@@ -1,0 +1,33 @@
+# Build artifacts
+app/build/
+classes/
+build/
+*.apk
+*.dex
+*.jar
+*.class
+
+# Keystrokes
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Gradle
+.gradle/
+build/
+/local.properties
+
+# References
+refs/
